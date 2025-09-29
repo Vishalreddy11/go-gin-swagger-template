@@ -1,13 +1,8 @@
 {
     "swagger": "2.0",
     "info": {
-        "description": "A simple REST API template in Go with Gin + Swagger",
-        "title": "User Profile Service",
-        "contact": {},
-        "version": "1.0"
+        "contact": {}
     },
-    "host": "localhost:8080",
-    "basePath": "/",
     "paths": {
         "/healthz": {
             "get": {
@@ -136,6 +131,7 @@
                     "type": "string"
                 },
                 "id": {
+                    "description": "ID is a UUID string to keep things simple and interoperable with other services.\nWe use a string rather than gorm.Model to avoid unexpected integer primary key semantics.",
                     "type": "string"
                 },
                 "name": {

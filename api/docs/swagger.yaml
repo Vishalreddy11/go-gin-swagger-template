@@ -1,10 +1,12 @@
-basePath: /
 definitions:
   models.User:
     properties:
       email:
         type: string
       id:
+        description: |-
+          ID is a UUID string to keep things simple and interoperable with other services.
+          We use a string rather than gorm.Model to avoid unexpected integer primary key semantics.
         type: string
       name:
         type: string
@@ -15,12 +17,8 @@ definitions:
     - name
     - role
     type: object
-host: localhost:8080
 info:
   contact: {}
-  description: A simple REST API template in Go with Gin + Swagger
-  title: User Profile Service
-  version: "1.0"
 paths:
   /healthz:
     get:

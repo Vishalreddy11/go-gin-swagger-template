@@ -5,11 +5,18 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
+
 	"go-gin-swagger-template/internal/models"
 )
 
-// In-memory storage (for demo only)
-var users = make(map[string]models.User)
+// package-level DB reference set during application startup
+var db *gorm.DB
+
+// SetDB initializes the DB used by handlers. Call once at startup.
+func SetDB(d *gorm.DB) {
+	db = d
+}
 
 // CreateUser godoc
 // @Summary Create a new user
@@ -28,8 +35,13 @@ func CreateUser(c *gin.Context) {
 		return
 	}
 
+	// assign UUID
 	req.ID = uuid.New().String()
-	users[req.ID] = req
+
+	if err := db.Create(&req).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create user"})
+		return
+	}
 
 	c.JSON(http.StatusCreated, req)
 }
@@ -45,9 +57,13 @@ func CreateUser(c *gin.Context) {
 // @Router /users/{id} [get]
 func GetUser(c *gin.Context) {
 	id := c.Param("id")
-	user, exists := users[id]
-	if !exists {
-		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+	var user models.User
+	if err := db.First(&user, "id = ?", id).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to query user"})
 		return
 	}
 	c.JSON(http.StatusOK, user)
@@ -61,9 +77,10 @@ func GetUser(c *gin.Context) {
 // @Success 200 {array} models.User
 // @Router /users [get]
 func ListUsers(c *gin.Context) {
-	result := []models.User{}
-	for _, u := range users {
-		result = append(result, u)
+	var users []models.User
+	if err := db.Find(&users).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch users"})
+		return
 	}
-	c.JSON(http.StatusOK, result)
+	c.JSON(http.StatusOK, users)
 }

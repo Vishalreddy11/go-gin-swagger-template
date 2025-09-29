@@ -2,33 +2,62 @@ package main
 
 import (
 	"fmt"
-	"go-gin-swagger-template/internal/routes"
+	"log"
+	"os"
 
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
+
+	"go-gin-swagger-template/internal/models"
+	"go-gin-swagger-template/internal/routes"
+
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
-// @title User Profile Service
-// @version 1.0
-// @description A simple REST API template in Go with Gin + Swagger
-// @host localhost:8080
-// @BasePath /
 func main() {
+	// DB config from env
+	dbHost := os.Getenv("DBHOST")
+	dbPort := os.Getenv("DBPORT")
+	dbUser := os.Getenv("DBUSER")
+	dbPass := os.Getenv("DBPASS")
+	dbName := os.Getenv("DBNAME")
+	if dbPort == "" {
+		dbPort = "5432"
+	}
+
+	dsn := fmt.Sprintf(
+		"host=%s user=%s password=%s dbname=%s port=%s sslmode=disable TimeZone=UTC",
+		dbHost, dbUser, dbPass, dbName, dbPort,
+	)
+
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	if err != nil {
+		log.Fatalf("❌ Failed to connect to database: %v", err)
+	}
+
+	// Auto-migrate models
+	if err := db.AutoMigrate(&models.User{}); err != nil {
+		log.Fatalf("❌ Auto-migrate failed: %v", err)
+	}
+
 	r := gin.Default()
 
-	// Register routes
-	routes.Register(r)
+	// --- REGISTER ROUTES ---
+	routes.Register(r, db) // pass DB to handlers
 
-	// Swagger endpoint
+	// --- SWAGGER ---
+	// This must be AFTER other routes to avoid conflicts
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	// Print helpful logs
-	fmt.Println("🚀 User Profile Service started!")
+	fmt.Println("🚀 User Profile Service started at :8080")
 	fmt.Println("📖 Swagger docs: /swagger/index.html")
 	fmt.Println("💡 Health check: /healthz")
 	fmt.Println("👥 User APIs: POST /users | GET /users | GET /users/{id}")
 
 	// Start server
-	r.Run(":8080")
+	if err := r.Run(":8080"); err != nil {
+		log.Fatalf("❌ Server failed: %v", err)
+	}
 }

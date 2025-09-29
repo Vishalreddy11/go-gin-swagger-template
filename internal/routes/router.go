@@ -2,10 +2,15 @@ package routes
 
 import (
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
 	"go-gin-swagger-template/internal/handlers"
 )
 
-func Register(r *gin.Engine) {
+func Register(r *gin.Engine, db *gorm.DB) {
+	// initialize handlers with DB
+	handlers.SetDB(db)
+
 	// Root landing page
 	r.GET("/", func(c *gin.Context) {
 		c.JSON(200, gin.H{
@@ -13,8 +18,8 @@ func Register(r *gin.Engine) {
 			"swagger_docs":  "/swagger/index.html",
 			"health_check":  "/healthz",
 			"user_endpoints": []string{
-				"POST /users",
-				"GET /users",
+				"POST /users", 
+				"GET /users", 
 				"GET /users/{id}",
 			},
 		})
