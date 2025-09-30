@@ -1,34 +1,34 @@
 package main
 
 import (
-	"fmt"
+    "fmt"
+
+    "github.com/gin-gonic/gin"
 	"go-gin-swagger-template/internal/routes"
+    swaggerFiles "github.com/swaggo/files"
+    ginSwagger "github.com/swaggo/gin-swagger"
 
-	"github.com/gin-gonic/gin"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
+    // 👇 import the generated docs package (path must match your module)
+    docs "go-gin-swagger-template/api/docs"
 )
+// If we have DBHOST, DBPASS, DBUSER, and we are able to establish connection, then everthing is stored in DB.
+// We should also Create a Table Automatically, using auto-migrate and GORM.
+//
 
-// @title User Profile Service
-// @version 1.0
-// @description A simple REST API template in Go with Gin + Swagger
-// @host localhost:8080
-// @BasePath /
 func main() {
-	r := gin.Default()
+    r := gin.Default()
 
-	// Register routes
-	routes.Register(r)
+    // Optional runtime tweaks
+    docs.SwaggerInfo.BasePath = "/"
+    docs.SwaggerInfo.Host = "localhost:8080" // useful if behind proxy; optional
+    // docs.SwaggerInfo.Schemes = []string{"http"}
 
-	// Swagger endpoint
-	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+    // your routes
+    routes.Register(r)
 
-	// Print helpful logs
-	fmt.Println("🚀 User Profile Service started!")
-	fmt.Println("📖 Swagger docs: /swagger/index.html")
-	fmt.Println("💡 Health check: /healthz")
-	fmt.Println("👥 User APIs: POST /users | GET /users | GET /users/{id}")
+    // swagger endpoint
+    r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	// Start server
-	r.Run(":8080")
+    fmt.Println("➡  Swagger docs: http://localhost:8080/swagger/index.html")
+    r.Run(":8080")
 }
